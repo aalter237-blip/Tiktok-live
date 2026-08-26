@@ -1,0 +1,11 @@
+node_modules/
+.env
+config.json
+voice-server/output/
+voice-server/samples/*.wav
+voice-server/samples/*.mp3
+voice-server/samples/*.ogg
+*.log
+__pycache__/
+.venv/
+.DS_Store

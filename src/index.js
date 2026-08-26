@@ -1,0 +1,66 @@
+/**
+ * نقطة الدخول — يشغّل الطبقات الخمس معاً:
+ * ملتقط الشات (تيك توك) + العقل (Groq/Ollama/قواعد) + محرك الصوت (XTTS) + الوكيل + لوحة التحكم
+ */
+const { load } = require('./config');
+const { Logger } = require('./logger');
+const { TikTokCapture } = require('./chat/tiktok');
+const { Brain } = require('./brain');
+const { VoiceClient } = require('./voice/client');
+const { Agent } = require('./agent');
+const { startDashboard } = require('./dashboard/server');
+
+async function main() {
+  const cfg = load();
+  const logger = new Logger();
+
+  console.log('╔══════════════════════════════════════════════════╗');
+  console.log('║   🎙️  وكيل البث المباشر — تيك توك + صوتك المستنسخ  ║');
+  console.log('╚══════════════════════════════════════════════════╝');
+
+  const tiktok = new TikTokCapture(logger);
+  const brain = new Brain(cfg, logger);
+  const voice = new VoiceClient(cfg, logger);
+  const agent = new Agent(cfg, { brain, voice, tiktok, logger });
+
+  const dash = startDashboard({ cfg, agent, brain, voice, logger });
+
+  // فحص أولي للمزودين
+  const provider = await brain.detectProvider();
+  brain.activeProvider = provider;
+  const providerNames = { groq: 'Groq (مجاني وسريع)', ollama: 'Ollama (محلي)', rules: 'قواعد عربية مدمجة' };
+  logger.ok(`العقل النشط: ${providerNames[provider] || provider}`);
+  if (provider === 'rules' && !process.env.GROQ_API_KEY) {
+    logger.warn('للحصول على ردود أذكى مجاناً: أضف مفتاح GROQ_API_KEY في ملف .env (من console.groq.com/keys)');
+  }
+
+  const vh = await voice.health();
+  if (vh) {
+    const eng = vh.engine === 'xtts' && vh.sample_exists ? 'استنساخ صوتك (XTTS)' : vh.engine;
+    logger.ok(`محرك الصوت جاهز: ${eng}`);
+    if (vh.engine === 'xtts' && !vh.sample_exists) {
+      logger.warn('عينة صوتك غير موجودة — سجّلها بأمر: npm run record  ثم ضعها في voice-server/samples/voice-reference.wav');
+    }
+  } else {
+    logger.warn('خدمة الصوت غير شغالة — شغّلها بأمر: npm run voice  (بدونها الردود نصية فقط)');
+  }
+
+  // اتصال تلقائي إذا كان مفعّلاً في الإعدادات
+  if (cfg.tiktok?.auto_connect_on_start && cfg.tiktok?.username) {
+    agent.start(cfg.tiktok.username).catch(() => {});
+  }
+
+  const shutdown = async () => {
+    logger.info('جاري الإيقاف...');
+    try { await agent.stop(); } catch (_) {}
+    dash.server.close();
+    process.exit(0);
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+main().catch((err) => {
+  console.error('فشل الإقلاع:', err);
+  process.exit(1);
+});

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>وكيل البث المباشر — لوحة التحكم</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">🎙️</span>
+    <div>
+      <h1>وكيل البث المباشر</h1>
+      <small>تيك توك · عقل ذكي · صوتك المستنسخ</small>
+    </div>
+  </div>
+  <div class="pills">
+    <span class="pill" id="pill-tiktok">تيك توك: —</span>
+    <span class="pill" id="pill-brain">العقل: —</span>
+    <span class="pill" id="pill-voice">الصوت: —</span>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ═══════ عمود التحكم ═══════ -->
+  <section class="col controls">
+
+    <div class="card" id="card-connection">
+      <h2>🔌 الاتصال</h2>
+      <div class="row">
+        <input id="tiktok-user" placeholder="اسم مستخدم تيك توك (بدون @)" dir="ltr">
+        <button class="btn primary" id="btn-connect">تشغيل الوكيل</button>
+      </div>
+      <div class="row btnrow">
+        <button class="btn danger" id="btn-stop" disabled>إيقاف</button>
+        <button class="btn" id="btn-mute">🔇 كتم الصوت</button>
+        <button class="btn" id="btn-pause">⏸️ إيقاف مؤقت</button>
+      </div>
+      <p class="hint" id="conn-hint">الوكيل يعيد الاتصال تلقائياً إذا انقطع البث.</p>
+    </div>
+
+    <div class="card">
+      <h2>🎚️ حدود الإزعاج</h2>
+      <label class="slider-row">
+        <span>التبريد بين الردود: <b id="v-cooldown">4</b> ثانية</span>
+        <input type="range" id="in-cooldown" min="1" max="20" step="1">
+      </label>
+      <label class="slider-row">
+        <span>الحد الأقصى: <b id="v-maxmin">12</b> رد/دقيقة</span>
+        <input type="range" id="in-maxmin" min="1" max="30" step="1">
+      </label>
+      <div class="checks">
+        <label><input type="checkbox" id="in-readname" checked> قراءة اسم المعلّق قبل الرد</label>
+        <label><input type="checkbox" id="in-readcomment" checked> قراءة نص التعليق بصوت عالٍ</label>
+        <label><input type="checkbox" id="in-gifts" checked> شكر على الهدايا</label>
+        <label><input type="checkbox" id="in-follows" checked> ترحيب بالفولو الجديد</label>
+        <label><input type="checkbox" id="in-joins" checked> ترحيب بالداخلين</label>
+        <label><input type="checkbox" id="in-likes" checked> شكر عند مراحل اللايك</label>
+        <label><input type="checkbox" id="in-disclosure" checked> إفصاح دوري أن الردود من مساعد ذكي</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🏪 سياق متجرك (يقرأه العقل)</h2>
+      <input id="in-product" placeholder="اسم المنتج">
+      <input id="in-price" placeholder="السعر (اكتبه بالكلمات: تسعة وتسعين ريال)">
+      <input id="in-link" placeholder="الرابط / مكان الطلب">
+      <input id="in-seller" placeholder="اسم صاحب البث (أنت)">
+      <textarea id="in-notes" rows="2" placeholder="ملاحظات: توصيل، دفع عند الاستلام..."></textarea>
+      <select id="in-dialect">
+        <option value="خليجي">لهجة خليجية</option>
+        <option value="مصري">لهجة مصرية</option>
+        <option value="شامي">لهجة شامية</option>
+        <option value="عراقي">لهجة عراقية</option>
+        <option value="مغربي">لهجة مغربية</option>
+        <option value="عامية بيضاء">عامية بيضاء (لكل العرب)</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h2>🛡️ الفلاتر</h2>
+      <textarea id="in-banned" rows="4" placeholder="كلمات ممنوعة، كل كلمة في سطر"></textarea>
+      <label class="check-line"><input type="checkbox" id="in-blocklinks" checked> حجب الروابط</label>
+    </div>
+
+    <div class="card">
+      <h2>🧪 اختبار حقيقي</h2>
+      <div class="row">
+        <input id="test-user" placeholder="اسم (مثال: أحمد)" value="أحمد">
+        <input id="test-text" placeholder="التعليق (مثال: كم السعر؟)" value="كم السعر؟">
+      </div>
+      <div class="row btnrow">
+        <button class="btn" id="btn-test">إرسال تعليق اختباري</button>
+        <button class="btn" id="btn-voicetest">🔊 تجربة الصوت</button>
+      </div>
+      <p class="hint">التعليق الاختباري يمر بنفس مسار المعالجة الحقيقي: فلترة ← طابور ← عقل ← صوت.</p>
+      <audio id="audio-preview" controls hidden></audio>
+    </div>
+
+    <button class="btn primary big" id="btn-save">💾 حفظ كل الإعدادات</button>
+    <p class="saved-msg" id="saved-msg"></p>
+  </section>
+
+  <!-- ═══════ عمور التدفق الحي ═══════ -->
+  <section class="col feed">
+    <div class="card stats-card">
+      <div class="stat"><b id="st-events">0</b><span>أحداث</span></div>
+      <div class="stat"><b id="st-replies">0</b><span>ردود</span></div>
+      <div class="stat"><b id="st-spoken">0</b><span>منطوقة</span></div>
+      <div class="stat"><b id="st-blocked">0</b><span>محجوبة</span></div>
+      <div class="stat"><b id="st-queue">0</b><span>بالانتظار</span></div>
+      <div class="stat"><b id="st-likes">0</b><span>لايكات</span></div>
+    </div>
+
+    <div class="card feed-card">
+      <h2>📡 التدفق الحي</h2>
+      <div id="feed" class="feed-list"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <small>⚠️ أفعّل خيار «محتوى منشأ بالذكاء الاصطناعي» في إعدادات بث تيك توك — الشفافية مطلوبة حسب سياسات المنصة.</small>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
