@@ -1,18 +1,70 @@
 /**
  * الطبقة 5: خادم لوحة التحكم — Express + WebSocket للتحديث اللحظي
+ * يخدم أيضاً تطبيق أندرويد «وكيل اللايف» (مجلد android/) عبر نفس REST + WebSocket
  */
 const express = require('express');
 const http = require('http');
 const path = require('path');
+const os = require('os');
+const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
+const { startDiscovery } = require('./discovery');
+
+// مسارات تُقرأ بدون رمز دخول — كل ما عداها محمي إذا ضبطت DASHBOARD_PIN
+const OPEN_API = new Set([
+  '/api/health', '/api/auth', '/api/auth/status', '/api/lan-info', '/api/mobile/summary'
+]);
+
+function lanUrls(port) {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const i of list || []) {
+      if (i.family === 'IPv4' && !i.internal) out.push(`http://${i.address}:${port}`);
+    }
+  }
+  return out;
+}
 
 function startDashboard({ cfg, agent, brain, voice, logger }) {
   const app = express();
+  const port = cfg.dashboard?.port || 8080;
   app.use(express.json({ limit: '2mb' }));
+
+  // ═══ حماية اختيارية برمز دخول (DASHBOARD_PIN) — لأن التطبيق يتحكم بالجهاز من الجوال على الشبكة ═══
+  const tokens = new Set();
+  const pinOf = () => String(cfg.dashboard?.pin || '').trim();
+  const authEnabled = () => pinOf().length > 0;
+  const attempts = new Map(); // ip → { n, until }
+  const tokenFrom = (req) => String(req.get('x-agent-token') || req.query?.token || '').trim();
+  const isAuthorized = (req) => !authEnabled() || tokens.has(tokenFrom(req));
+
+  app.use((req, res, next) => {
+    // السماح لتطبيق أندرويد وأي عميل على الشبكة المحلية
+    res.set('Access-Control-Allow-Origin', req.get('origin') || '*');
+    res.set('Access-Control-Allow-Headers', 'Content-Type, x-agent-token');
+    res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    if (req.method === 'OPTIONS') return res.status(204).end();
+
+    if (!req.path.startsWith('/api') || OPEN_API.has(req.path)) return next();
+    if (isAuthorized(req)) return next();
+    return res.status(401).json({
+      error: 'مطلوب رمز دخول (DASHBOARD_PIN) — أدخله في التطبيق أو لوحة التحكم',
+      auth_required: true
+    });
+  });
+
   app.use(express.static(path.join(__dirname, '..', '..', 'dashboard', 'public')));
 
   const server = http.createServer(app);
   const wss = new WebSocketServer({ server, path: '/ws' });
+
+  // ═══ ذاكرة الأحداث الأخيرة: التطبيق يفتح فيرى آخر ما فاته بدل شاشة فارغة ═══
+  const feedBuffer = [];
+  const feedCap = Math.max(20, parseInt(cfg.dashboard?.feed_buffer, 10) || 200);
+  const remember = (evt) => {
+    feedBuffer.push(evt);
+    if (feedBuffer.length > feedCap) feedBuffer.shift();
+  };
 
   const broadcast = (topic, data) => {
     const msg = JSON.stringify({ topic, data });
@@ -21,10 +73,27 @@ function startDashboard({ cfg, agent, brain, voice, logger }) {
     }
   };
 
-  // تمرير أحداث الوكيل للمتصفحين
-  agent.on('feed', ({ kind, payload, ts }) => broadcast('feed', { kind, payload, ts }));
+  // تمرير أحداث الوكيل للمتصفحين ولتطبيق أندرويد
+  agent.on('feed', (evt) => { remember(evt); broadcast('feed', { kind: evt.kind, payload: evt.payload, ts: evt.ts }); });
   agent.on('stats', (s) => broadcast('stats', s));
   agent.on('state', () => broadcast('state', getState()));
+
+  // اتصال عميل جديد (اللوحة أو التطبيق): نعطيه الحالة وآخر الأحداث فوراً
+  wss.on('connection', (ws, req) => {
+    const q = new URL(req.url || '/ws', 'http://localhost').searchParams;
+    if (authEnabled() && !tokens.has(String(q.get('token') || ''))) {
+      ws.close(4001, 'auth_required');
+      return;
+    }
+    const send = (topic, data) => { if (ws.readyState === 1) ws.send(JSON.stringify({ topic, data })); };
+    send('state', getState());
+    send('feed_backlog', feedBuffer.slice(-50));
+    send('hello', {
+      name: 'tiktok-live-voice-agent',
+      auth_required: authEnabled(),
+      mobile: { summary: '/api/mobile/summary', feed: '/api/feed/recent' }
+    });
+  });
 
   const tiktok = agent.tiktok;
   tiktok.on('connected', (d) => { broadcast('state', getState()); broadcast('log', { msg: `متصل ببث @${d.username}` }); });
@@ -57,6 +126,86 @@ function startDashboard({ cfg, agent, brain, voice, logger }) {
   // ---------- REST API ----------
 
   app.get('/api/state', (req, res) => res.json(getState()));
+
+  // ═══ واجهة تطبيق أندرويد: حالة مضغوطة في نداء واحد ═══
+  app.get('/api/mobile/summary', (req, res) => {
+    const s = getState();
+    res.json({
+      running: s.running,
+      muted: s.muted,
+      paused: s.paused,
+      connected: s.tiktok.connected,
+      username: s.tiktok.username,
+      brain_provider: s.brain.provider,
+      voice_online: s.voice.online,
+      voice_engine: s.voice.engine,
+      voice_error: s.voice.error || '',
+      events: s.stats?.events ?? 0,
+      replies: s.stats?.replies ?? 0,
+      spoken: s.stats?.spoken ?? 0,
+      blocked: s.stats?.blocked ?? 0,
+      queue: agent.queue?.length ?? 0,
+      likes: s.likes ?? 0,
+      last_reply_at: s.stats?.lastReplyAt ?? 0,
+      auth_required: authEnabled(),
+      authorized: isAuthorized(req),
+      ts: Date.now()
+    });
+  });
+
+  // ═══ آخر الأحداث المحفوظة — التطبيق يعرضها فور فتحه ═══
+  app.get('/api/feed/recent', (req, res) => {
+    const limit = Math.min(feedCap, Math.max(1, parseInt(req.query.limit, 10) || 50));
+    res.json({ items: feedBuffer.slice(-limit), total: feedBuffer.length });
+  });
+
+  // ═══ عنوان الخادم على الشبكة المحلية (لربط التطبيق بالكمبيوتر) ═══
+  app.get('/api/lan-info', (req, res) => {
+    res.json({
+      name: 'tiktok-live-voice-agent',
+      port,
+      urls: lanUrls(port),
+      pin_set: authEnabled(),
+      discovery_port: cfg.dashboard?.discovery === false ? null : (cfg.dashboard?.discovery_port || 8790),
+      android_package: 'com.aalter.liveagent'
+    });
+  });
+
+  // ═══ رمز الدخول (اختياري): التطبيق يستبدل الـ PIN بتوكن جلسة ═══
+  app.get('/api/auth/status', (req, res) => res.json({ required: authEnabled(), authorized: isAuthorized(req) }));
+
+  app.post('/api/auth', (req, res) => {
+    if (!authEnabled()) return res.json({ ok: true, required: false, token: null });
+
+    const ip = req.ip || 'local';
+    const a = attempts.get(ip);
+    if (a && a.until > Date.now()) {
+      return res.status(429).json({ ok: false, error: `محاولات كثيرة — انتظر ${Math.ceil((a.until - Date.now()) / 1000)} ثانية` });
+    }
+
+    const given = String(req.body?.pin ?? req.query?.pin ?? '');
+    const expected = Buffer.from(pinOf(), 'utf8');
+    const sent = Buffer.from(given, 'utf8');
+    const valid = expected.length === sent.length && expected.length > 0 && crypto.timingSafeEqual(expected, sent);
+
+    if (!valid) {
+      const n = (a?.n || 0) + 1;
+      attempts.set(ip, { n, until: n >= 5 ? Date.now() + 60000 : 0 });
+      return res.status(401).json({ ok: false, error: 'رمز الدخول غير صحيح' });
+    }
+
+    attempts.delete(ip);
+    const token = crypto.randomBytes(24).toString('base64url');
+    tokens.add(token);
+    logger.ok('تم تسجيل دخول جهاز جديد (تطبيق أندرويد/اللوحة) برمز الدخول');
+    res.json({ ok: true, required: true, token });
+  });
+
+  app.post('/api/auth/logout', (req, res) => {
+    const t = tokenFrom(req);
+    if (t) tokens.delete(t);
+    res.json({ ok: true });
+  });
 
   app.get('/api/config', (req, res) => res.json(cfg));
 
@@ -246,14 +395,37 @@ function startDashboard({ cfg, agent, brain, voice, logger }) {
 
   app.get('/api/logs', (req, res) => res.json(logger.tail(200)));
 
-  app.get('/api/health', (req, res) => res.json({ ok: true, name: 'tiktok-live-voice-agent' }));
+  app.get('/api/health', (req, res) => res.json({
+    ok: true,
+    name: 'tiktok-live-voice-agent',
+    auth_required: authEnabled(),
+    mobile: true
+  }));
 
-  const port = cfg.dashboard?.port || 8080;
   server.listen(port, '0.0.0.0', () => {
     logger.ok(`لوحة التحكم جاهزة: http://localhost:${port}`);
+    for (const u of lanUrls(port)) logger.ok(`من الجوال/تطبيق أندرويد: ${u}`);
+    if (authEnabled()) logger.ok('حماية رمز الدخول مفعّلة (DASHBOARD_PIN) — التطبيق سيسألك عنه مرة واحدة');
   });
 
-  return { server, wss, broadcast, getState };
+  // ═══ اكتشاف تلقائي: تطبيق أندرويد يجد الكمبيوتر على نفس الواي فاي بضغطة ═══
+  let discovery = null;
+  if (cfg.dashboard?.discovery !== false) {
+    discovery = startDiscovery({
+      port: cfg.dashboard?.discovery_port || 8790,
+      logger,
+      info: () => ({
+        name: 'tiktok-live-voice-agent',
+        port,
+        urls: lanUrls(port),
+        pin_required: authEnabled(),
+        android_package: 'com.aalter.liveagent'
+      })
+    });
+    server.on('close', () => { try { discovery?.close(); } catch (_) {} });
+  }
+
+  return { server, wss, broadcast, getState, discovery, feedBuffer, tokens, isAuthorized };
 }
 
-module.exports = { startDashboard };
+module.exports = { startDashboard, lanUrls };

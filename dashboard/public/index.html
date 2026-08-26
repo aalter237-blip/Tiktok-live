@@ -131,6 +131,26 @@
       <audio id="audio-preview" controls hidden></audio>
     </div>
 
+    <div class="card" id="card-mobile">
+      <h2>📱 تطبيق أندرويد «وكيل اللايف»</h2>
+      <p class="hint">الوكيل يعمل على كمبيوترك، وتطبيق أندرويد يتحكم به من جوالك على نفس الواي فاي. في التطبيق اضغط «اكتشاف الخادم» — أو الصق هذا العنوان:</p>
+      <div class="row">
+        <input id="mobile-url" dir="ltr" readonly placeholder="http://192.168.x.x:8080">
+        <button class="btn" id="btn-copy-url">📋 نسخ</button>
+      </div>
+      <p class="hint" id="mobile-note">…</p>
+    </div>
+
+    <div class="card" id="card-pin" hidden>
+      <h2>🔐 رمز الدخول</h2>
+      <p class="hint">ضبطت <code>DASHBOARD_PIN</code> في ملف .env — أدخله مرة واحدة للتحكم بالوكيل:</p>
+      <div class="row">
+        <input id="in-pin" type="password" inputmode="numeric" placeholder="رمز الدخول" dir="ltr">
+        <button class="btn primary" id="btn-pin">دخول</button>
+      </div>
+      <p class="hint" id="pin-status"></p>
+    </div>
+
     <button class="btn primary big" id="btn-save">💾 حفظ كل الإعدادات</button>
     <p class="saved-msg" id="saved-msg"></p>
   </section>

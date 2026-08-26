@@ -44,6 +44,7 @@ function load() {
   if (process.env.VOICE_SERVER_URL) cfg.voice.server_url = process.env.VOICE_SERVER_URL;
   if (process.env.OLLAMA_URL) cfg.brain.ollama.url = process.env.OLLAMA_URL;
   if (process.env.PORT) cfg.dashboard.port = parseInt(process.env.PORT, 10);
+  if (process.env.DASHBOARD_PIN) cfg.dashboard.pin = process.env.DASHBOARD_PIN;
 
   return cfg;
 }

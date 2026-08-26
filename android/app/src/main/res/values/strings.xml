@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">وكيل اللايف</string>
+    <string name="app_tagline">تحكم بوكيل البث المباشر من جوالك</string>
+
+    <!-- التبويبات -->
+    <string name="tab_control">التحكم</string>
+    <string name="tab_feed">التدفق</string>
+    <string name="tab_voice">الصوت</string>
+    <string name="tab_diag">التشخيص</string>
+    <string name="tab_connect">الخادم</string>
+
+    <!-- تبويب الخادم -->
+    <string name="connect_title">الاتصال بالكمبيوتر</string>
+    <string name="connect_hint">الوكيل يشتغل على كمبيوترك (npm start) والتطبيق يتحكم به عن بعد. لازم يكون الجوال والكمبيوتر على نفس شبكة الواي فاي.</string>
+    <string name="server_url">عنوان الخادم</string>
+    <string name="pin_label">رمز الدخول (إذا كان مفعّلاً)</string>
+    <string name="btn_discover">🔎 اكتشاف الخادم</string>
+    <string name="btn_connect">اتصال</string>
+    <string name="btn_disconnect">قطع الاتصال</string>
+    <string name="btn_save">حفظ</string>
+    <string name="discover_hint">أو اكتب العنوان يدوياً بصيغة http://IP-الكمبيوتر:8080 — تعرف الـ IP بأمر ipconfig على ويندوز.</string>
+    <string name="discovering">يبحث عن الخادم على الواي فاي…</string>
+    <string name="no_server_found">ما وجدنا خادم على الشبكة — تأكد أن الكمبيوتر والجوال على نفس الواي فاي وأن npm start شغال.</string>
+    <string name="server_found">وجدنا الخادم ✅</string>
+    <string name="pin_required_note">🔐 هذا الخادم يطلب رمز دخول (DASHBOARD_PIN).</string>
+    <string name="status_connected">متصل بالخادم</string>
+    <string name="status_disconnected">غير متصل</string>
+    <string name="status_connecting">جاري الاتصال…</string>
+    <string name="err_auth">مطلوب رمز دخول — أدخله هنا ثم اضغط اتصال.</string>
+    <string name="err_network">ما قدرنا نوصل للخادم — تحقق من العنوان ومن الواي فاي.</string>
+    <string name="logout">خروج</string>
+
+    <!-- تبويب التحكم -->
+    <string name="agent_on">الوكيل يعمل</string>
+    <string name="agent_off">الوكيل متوقف</string>
+    <string name="btn_start">▶️ تشغيل الوكيل</string>
+    <string name="btn_stop">⏹️ إيقاف الوكيل</string>
+    <string name="btn_mute">🔇 كتم الصوت</string>
+    <string name="btn_unmute">🔊 تشغيل الصوت</string>
+    <string name="btn_pause">⏸️ إيقاف مؤقت</string>
+    <string name="btn_resume">▶️ استئناف</string>
+    <string name="tiktok_user">اسم مستخدم تيك توك (بدون @)</string>
+    <string name="tiktok_connected">متصل بتيك توك</string>
+    <string name="tiktok_retry">يعيد المحاولة…</string>
+    <string name="tiktok_off">غير متصل</string>
+    <string name="brain_label">العقل</string>
+    <string name="voice_label">الصوت</string>
+    <string name="voice_xtts">استنساخ صوتك</string>
+    <string name="voice_off">متوقف</string>
+    <string name="stat_events">أحداث</string>
+    <string name="stat_replies">ردود</string>
+    <string name="stat_spoken">منطوقة</string>
+    <string name="stat_blocked">محجوبة</string>
+    <string name="stat_queue">بالانتظار</string>
+    <string name="stat_likes">لايكات</string>
+    <string name="limits_title">حدود الإزعاج</string>
+    <string name="cooldown_label">التبريد بين الردود</string>
+    <string name="maxmin_label">الحد الأقصى للردود</string>
+    <string name="seconds">ثانية</string>
+    <string name="per_min">رد/دقيقة</string>
+    <string name="banned_title">الكلمات الممنوعة</string>
+    <string name="banned_hint">كل كلمة في سطر — تُحفظ في config.json على الكمبيوتر</string>
+    <string name="store_title">سياق متجرك (يقرأه العقل)</string>
+    <string name="product_name">اسم المنتج</string>
+    <string name="price">السعر (بالكلمات)</string>
+    <string name="link">الرابط / مكان الطلب</string>
+    <string name="seller">اسم صاحب البث</string>
+    <string name="notes">ملاحظات: توصيل، دفع عند الاستلام…</string>
+    <string name="dialect">اللهجة</string>
+    <string name="keep_alive_title">البقاء متصلاً أثناء البث</string>
+    <string name="keep_alive_hint">خدمة في المقدمة تمنع أندرويد من قتل التطبيق وقطع التدفق.</string>
+    <string name="saved_ok">✅ تم الحفظ في الكمبيوتر</string>
+
+    <!-- تبويب التدفق -->
+    <string name="feed_empty">لا توجد أحداث بعد — شغّل الوكيل ليبدأ التدفق الحي.</string>
+    <string name="feed_clear">مسح الشاشة</string>
+    <string name="feed_filter_all">الكل</string>
+    <string name="feed_filter_chat">تعليقات</string>
+    <string name="feed_filter_reply">ردود</string>
+    <string name="feed_filter_events">أحداث</string>
+
+    <!-- تبويب الصوت -->
+    <string name="voice_title">صوتك المستنسخ</string>
+    <string name="voice_warmup">🔥 تسخين نموذج الصوت</string>
+    <string name="voice_test">🔊 تجربة الصوت</string>
+    <string name="voice_record">🔴 تسجيل عينة صوتك</string>
+    <string name="voice_recording">يسجّل الآن… اقرأ النص بصوت طبيعي</string>
+    <string name="voice_stop_rec">⏹️ إيقاف التسجيل</string>
+    <string name="voice_upload">⬆️ اعتماد العينة للاستنساخ</string>
+    <string name="voice_read_text">اقرأ هذا النص بنبرة البث نفسها (15 ثانية كافية): «يا هلا وغلا فيكم جميعاً في البث المباشر. اليوم عندنا عرض خاص ما تفوتكم، والتوصيل متوفر لكل المدن. لا تنسون تفاعلكم يفرحنا، وأسئلتكم مرحباً فيها كل وقت.»</string>
+    <string name="voice_ready">جاهز لتسجيل عينة جديدة</string>
+    <string name="voice_uploaded">✅ تم اعتماد العينة — صوتك المستنسخ جاهز</string>
+    <string name="voice_playing">جاري التشغيل…</string>
+    <string name="voice_hint">التسجيل يتم على جوالك ويرفع لخدمة الصوت على الكمبيوتر (XTTS) — لا يغادر بيتك.</string>
+    <string name="mic_permission">التطبيق يحتاج إذن المايكروفون لتسجيل عينة صوتك.</string>
+    <string name="notif_permission">اسمح بالإشعارات لتبقى حالة الوكيل ظاهرة أثناء البث.</string>
+
+    <!-- تبويب التشخيص -->
+    <string name="diag_title">تشخيص حقيقي</string>
+    <string name="diag_tiktok">📡 اختبار الاتصال بتيك توك</string>
+    <string name="diag_brain">🧠 اختبار العقل والمفتاح</string>
+    <string name="diag_logs">📜 آخر السجلات</string>
+    <string name="diag_run">تشغيل الفحص</string>
+    <string name="running">جاري…</string>
+    <string name="ok">تم</string>
+    <string name="copy">📋 نسخ</string>
+    <string name="copied">تم النسخ</string>
+
+    <!-- الإشعارات -->
+    <string name="notification_channel">حالة الوكيل</string>
+    <string name="notification_title">وكيل اللايف</string>
+    <string name="notification_running">الوكيل يعمل ويراقب البث</string>
+    <string name="notification_stopped">الوكيل متوقف</string>
+</resources>

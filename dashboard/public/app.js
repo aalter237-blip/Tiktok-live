@@ -6,10 +6,30 @@ let ws = null;
 let wsRetry = 1500;
 let state = {};
 
+/* ═══════════ رمز الدخول (DASHBOARD_PIN) — التطبيق واللوحة يتشاركان نفس الآلية ═══════════ */
+let authToken = localStorage.getItem('agent_token') || '';
+
+function showPinCard() { const c = $('card-pin'); if (c) c.hidden = false; }
+function hidePinCard() { const c = $('card-pin'); if (c) c.hidden = true; }
+
+async function authFetch(path, opts = {}) {
+  const headers = { ...(opts.headers || {}) };
+  if (authToken) headers['x-agent-token'] = authToken;
+  const res = await fetch(path, { ...opts, headers });
+  if (res.status === 401) {
+    authToken = '';
+    localStorage.removeItem('agent_token');
+    showPinCard();
+    throw new Error('مطلوب رمز الدخول');
+  }
+  return res;
+}
+
 /* ═══════════ الاتصال الحي ═══════════ */
 function connectWS() {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  const qs = authToken ? `?token=${encodeURIComponent(authToken)}` : '';
+  ws = new WebSocket(`${proto}://${location.host}/ws${qs}`);
 
   ws.onopen = () => { wsRetry = 1500; refreshState(); };
   ws.onclose = () => {
@@ -20,6 +40,7 @@ function connectWS() {
     let msg;
     try { msg = JSON.parse(e.data); } catch (_) { return; }
     if (msg.topic === 'feed') onFeed(msg.data);
+    else if (msg.topic === 'feed_backlog') (msg.data || []).forEach((ev) => onFeed(ev));
     else if (msg.topic === 'stats') onStats(msg.data);
     else if (msg.topic === 'state') onState(msg.data);
     else if (msg.topic === 'log') pushFeed('system', { text: msg.data.msg });
@@ -27,7 +48,7 @@ function connectWS() {
 }
 
 async function api(path, body) {
-  const res = await fetch(path, {
+  const res = await authFetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body || {})
@@ -36,10 +57,24 @@ async function api(path, body) {
 }
 
 async function refreshState() {
-  const s = await fetch('/api/state').then((r) => r.json()).catch(() => null);
+  const s = await authFetch('/api/state').then((r) => r.json()).catch(() => null);
   if (s) onState(s);
-  const c = await fetch('/api/config').then((r) => r.json()).catch(() => null);
+  const c = await authFetch('/api/config').then((r) => r.json()).catch(() => null);
   if (c) fillForm(c);
+  loadMobileInfo();
+}
+
+/* ═══════════ بطاقة تطبيق أندرويد: عنوان الخادم على الشبكة المحلية ═══════════ */
+let mobileInfo = null;
+async function loadMobileInfo() {
+  const info = await fetch('/api/lan-info').then((r) => r.json()).catch(() => null);
+  if (!info) return;
+  mobileInfo = info;
+  const url = info.urls?.[0] || `${location.origin}`;
+  $('mobile-url').value = url;
+  $('mobile-note').textContent = info.pin_set
+    ? '🔐 رمز الدخول مفعّل — التطبيق سيسألك عنه مرة واحدة (نفس DASHBOARD_PIN في ملف .env).'
+    : 'ℹ️ بدون رمز دخول: أي جهاز على الواي فاي يتحكم بالوكيل. للحماية ضع DASHBOARD_PIN في .env ثم أعد التشغيل.';
 }
 
 /* ═══════════ عرض الحالة ═══════════ */
@@ -339,7 +374,7 @@ $('btn-upload-sample').addEventListener('click', async () => {
   btn.disabled = true;
   btn.textContent = '⏳ جاري الرفع...';
   try {
-    const res = await fetch('/api/voice/upload', { method: 'POST', body: wavBlob });
+    const res = await authFetch('/api/voice/upload', { method: 'POST', body: wavBlob });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     $('rec-status').textContent = `✅ تم اعتماد العينة (${data.duration_sec} ثانية) — صوتك المستنسخ جاهز الآن`;
@@ -359,7 +394,7 @@ $('btn-tiktok-test').addEventListener('click', async () => {
   const out = $('test-results');
   out.innerHTML = user ? '<div class="tr-line">📡 جاري اختبار الاتصال بـ @' + esc(user) + '...</div>' : '<div class="tr-line">اكتب اسم المستخدم أولاً</div>';
   try {
-    const res = await fetch('/api/tiktok/test', {
+    const res = await authFetch('/api/tiktok/test', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: user })
     });
@@ -376,7 +411,7 @@ $('btn-brain-test').addEventListener('click', async () => {
   const out = $('test-results');
   out.innerHTML = '<div class="tr-line">🧠 جاري نداء العقل بمفتاحك...</div>';
   try {
-    const res = await fetch('/api/brain/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const res = await authFetch('/api/brain/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     const data = await res.json();
     const provNames = { groq: 'Groq', gemini: 'Gemini', ollama: 'Ollama', rules: 'القواعد المحلية' };
     out.innerHTML = `
@@ -393,7 +428,7 @@ $('btn-warmup').addEventListener('click', async () => {
   const out = $('test-results');
   out.innerHTML = '<div class="tr-line">🔥 جاري تسخين نموذج XTTS في الخلفية (ينزل أول مرة ~1.8GB)...</div>';
   try {
-    const res = await fetch('/api/voice/warmup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const res = await authFetch('/api/voice/warmup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     const data = await res.json();
     out.innerHTML = res.ok
       ? `<div class="tr-line ok">✅ ${esc(data.message || 'جاري التحميل بالخلفية')} — راقب نافذة خدمة الصوت</div>`
@@ -447,7 +482,7 @@ $('btn-voicetest').addEventListener('click', async () => {
   btn.disabled = true;
   btn.textContent = '⏳ جاري التوليد...';
   try {
-    const res = await fetch('/api/voice/tts', {
+    const res = await authFetch('/api/voice/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: $('test-text').value || 'مرحباً بكم في البث المباشر' })
@@ -468,8 +503,45 @@ $('btn-voicetest').addEventListener('click', async () => {
 $('in-cooldown').addEventListener('input', (e) => { $('v-cooldown').textContent = e.target.value; });
 $('in-maxmin').addEventListener('input', (e) => { $('v-maxmin').textContent = e.target.value; });
 
+/* ═══════════ رمز الدخول + نسخ عنوان التطبيق ═══════════ */
+$('btn-pin').addEventListener('click', async () => {
+  const pin = $('in-pin').value.trim();
+  if (!pin) return;
+  const btn = $('btn-pin');
+  btn.disabled = true;
+  $('pin-status').textContent = '⏳ جاري التحقق...';
+  try {
+    const res = await fetch('/api/auth', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) { $('pin-status').textContent = '❌ ' + (data.error || 'رمز غير صحيح'); return; }
+    authToken = data.token || '';
+    if (authToken) localStorage.setItem('agent_token', authToken);
+    $('in-pin').value = '';
+    $('pin-status').textContent = '✅ تم الدخول';
+    hidePinCard();
+    connectWS();
+    refreshState();
+  } catch (err) {
+    $('pin-status').textContent = '❌ ' + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('btn-copy-url').addEventListener('click', async () => {
+  const url = $('mobile-url').value;
+  if (!url) return;
+  try { await navigator.clipboard.writeText(url); $('mobile-note').textContent = '✅ تم نسخ العنوان — الصقه في تطبيق أندرويد'; }
+  catch (_) { $('mobile-url').select(); }
+});
+
 /* ═══════════ الإقلاع ═══════════ */
 pushFeed('system', { text: 'تم فتح لوحة التحكم — في انتظار تشغيل الوكيل' });
+fetch('/api/auth/status').then((r) => r.json()).then((a) => {
+  if (a?.required && !a?.authorized) showPinCard();
+}).catch(() => {});
 connectWS();
 refreshState();
 setInterval(refreshState, 15000);
