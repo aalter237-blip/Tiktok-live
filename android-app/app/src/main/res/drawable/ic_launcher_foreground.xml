@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- خلفية -->
+    <path android:fillColor="#0F0F14" android:pathData="M0,0h108v108h-108z" />
+    <!-- هلال لايف -->
+    <path
+        android:fillColor="#FE2C55"
+        android:pathData="M54,30c-13.25,0 -24,10.75 -24,24s10.75,24 24,24 24,-10.75 24,-24 -10.75,-24 -24,-24zM54,72c-9.94,0 -18,-8.06 -18,-18s8.06,-18 18,-18 18,8.06 18,18 -8.06,18 -18,18z" />
+    <!-- مايك -->
+    <path
+        android:fillColor="#25F4EE"
+        android:pathData="M54,40c-3.31,0 -6,2.69 -6,6v8c0,3.31 2.69,6 6,6s6,-2.69 6,-6v-8c0,-3.31 -2.69,-6 -6,-6z" />
+    <path
+        android:fillColor="#25F4EE"
+        android:pathData="M44,54c0,5.52 4.48,10 10,10s10,-4.48 10,-10h-3c0,3.87 -3.13,7 -7,7s-7,-3.13 -7,-7h-3zM52.5,64h3v6h-3z" />
+</vector>

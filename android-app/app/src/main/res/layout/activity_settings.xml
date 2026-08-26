@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="rtl"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/settings_title"
+            android:textColor="@color/text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <!-- المفاتيح -->
+        <TextView style="@style/SettingsSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/section_keys" />
+
+        <EditText
+            android:id="@+id/etGroqKeys"
+            style="@style/SettingsInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/lbl_groq" />
+
+        <EditText
+            android:id="@+id/etGeminiKeys"
+            style="@style/SettingsInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/lbl_gemini" />
+
+        <!-- الشخصية -->
+        <TextView style="@style/SettingsSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/section_persona" />
+
+        <EditText
+            android:id="@+id/etAgentName"
+            style="@style/SettingsInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/lbl_agent_name" />
+
+        <EditText
+            android:id="@+id/etDialect"
+            style="@style/SettingsInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/lbl_dialect" />
+
+        <EditText
+            android:id="@+id/etSellerName"
+            style="@style/SettingsInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/lbl_seller" />
+
+        <EditText
+            android:id="@+id/etProductName"
+            style="@style/SettingsInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/lbl_product" />
+
+        <EditText
+            android:id="@+id/etPrice"
+            style="@style/SettingsInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/lbl_price" />
+
+        <EditText
+            android:id="@+id/etLink"
+            style="@style/SettingsInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/lbl_link" />
+
+        <EditText
+            android:id="@+id/etNotes"
+            style="@style/SettingsInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/lbl_notes" />
+
+        <!-- الحدود -->
+        <TextView style="@style/SettingsSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/section_limits" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etCooldown"
+                style="@style/SettingsInput"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="@string/lbl_cooldown"
+                android:inputType="number" />
+
+            <EditText
+                android:id="@+id/etMaxRpm"
+                style="@style/SettingsInput"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:hint="@string/lbl_max_rpm"
+                android:inputType="number" />
+
+            <EditText
+                android:id="@+id/etReplyChars"
+                style="@style/SettingsInput"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:hint="@string/lbl_reply_chars"
+                android:inputType="number" />
+        </LinearLayout>
+
+        <!-- الفلاتر -->
+        <TextView style="@style/SettingsSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/section_filters" />
+
+        <CheckBox
+            android:id="@+id/chkBlockLinks"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/chk_block_links"
+            android:textColor="@color/text_primary" />
+
+        <CheckBox
+            android:id="@+id/chkIgnoreEmoji"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/chk_ignore_emoji"
+            android:textColor="@color/text_primary" />
+
+        <EditText
+            android:id="@+id/etBannedWords"
+            style="@style/SettingsInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top"
+            android:hint="@string/lbl_banned"
+            android:inputType="textMultiLine"
+            android:maxLines="10"
+            android:minLines="5" />
+
+        <!-- الأحداث -->
+        <TextView style="@style/SettingsSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/section_events" />
+
+        <CheckBox
+            android:id="@+id/chkWelcomeJoins"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/chk_welcome_joins"
+            android:textColor="@color/text_primary" />
+
+        <CheckBox
+            android:id="@+id/chkThankFollows"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/chk_thank_follows"
+            android:textColor="@color/text_primary" />
+
+        <CheckBox
+            android:id="@+id/chkThankGifts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/chk_thank_gifts"
+            android:textColor="@color/text_primary" />
+
+        <CheckBox
+            android:id="@+id/chkThankLikes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/chk_thank_likes"
+            android:textColor="@color/text_primary" />
+
+        <!-- الصوت -->
+        <TextView style="@style/SettingsSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/section_voice" />
+
+        <CheckBox
+            android:id="@+id/chkReadName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/chk_read_name"
+            android:textColor="@color/text_primary" />
+
+        <CheckBox
+            android:id="@+id/chkReadComment"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/chk_read_comment"
+            android:textColor="@color/text_primary" />
+
+        <CheckBox
+            android:id="@+id/chkAnnounce"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/chk_announce"
+            android:textColor="@color/text_primary" />
+
+        <Button
+            android:id="@+id/btnSave"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="16dp"
+            android:backgroundTint="@color/accent_pink"
+            android:text="@string/btn_save"
+            android:textColor="@color/text_primary" />
+    </LinearLayout>
+</ScrollView>
