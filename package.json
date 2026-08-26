@@ -1,0 +1,25 @@
+{
+  "name": "tiktok-live-voice-agent",
+  "version": "1.0.0",
+  "description": "وكيل ذكي حقيقي للبث المباشر على تيك توك — يسمع الشات، يرد، وينطق الردود بصوتك المستنسخ محلياً ومجاناً",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "verify": "node scripts/verify.js",
+    "voice": "python3 voice-server/server.py",
+    "voice:win": "python voice-server/server.py",
+    "record": "python3 voice-server/record_sample.py",
+    "install-voice": "python3 -m pip install -r voice-server/requirements.txt",
+    "postinstall": "node -e \"if(!require('fs').existsSync('config.json')){require('fs').copyFileSync('config.default.json','config.json');console.log('config.json created from default')}\""
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "tiktok-live-connector": "^2.4.4",
+    "ws": "^8.18.0"
+  }
+}
