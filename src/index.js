@@ -36,10 +36,12 @@ async function main() {
 
   const vh = await voice.health();
   if (vh) {
-    const eng = vh.engine === 'xtts' && vh.sample_exists ? 'استنساخ صوتك (XTTS)' : vh.engine;
-    logger.ok(`محرك الصوت جاهز: ${eng}`);
-    if (vh.engine === 'xtts' && !vh.sample_exists) {
-      logger.warn('عينة صوتك غير موجودة — سجّلها بأمر: npm run record  ثم ضعها في voice-server/samples/voice-reference.wav');
+    const wantEngine = cfg.voice?.engine || 'xtts';
+    if (wantEngine === 'xtts') {
+      if (vh.sample_exists) logger.ok('محرك الصوت جاهز: استنساخ صوتك (XTTS) — شغّل /warmup قبل البث للتسخين');
+      else logger.warn('محرك الصوت شغال لكن عينة صوتك غير موجودة — سجّلها بأمر: npm run record');
+    } else {
+      logger.ok(`محرك الصوت جاهز: ${wantEngine} (${vh.edge_voice || ''})`);
     }
   } else {
     logger.warn('خدمة الصوت غير شغالة — شغّلها بأمر: npm run voice  (بدونها الردود نصية فقط)');
