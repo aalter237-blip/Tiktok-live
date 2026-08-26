@@ -51,7 +51,7 @@ function onState(s) {
   else if (s.running) { tk.textContent = 'تيك توك: يعيد المحاولة...'; tk.className = 'pill off'; }
   else { tk.textContent = 'تيك توك: متوقف'; tk.className = 'pill'; }
 
-  const providers = { groq: 'Groq', ollama: 'Ollama', rules: 'قواعد', templates: 'قوالب' };
+  const providers = { groq: 'Groq', gemini: 'Gemini', ollama: 'Ollama', rules: 'قواعد', templates: 'قوالب' };
   const br = $('pill-brain');
   br.textContent = `العقل: ${providers[s.brain.provider] || s.brain.provider}`;
   br.className = 'pill ' + (s.brain.provider && s.brain.provider !== 'unknown' ? 'on' : '');
@@ -116,7 +116,7 @@ function pushFeed(kind, payload, ts) {
   } else if (kind === 'skipped') {
     html += `⏭️ تجاهل تعليق <span class="who">${esc(payload.user)}</span> <span class="meta">(${esc(payload.reason)})</span>`;
   } else if (kind === 'reply') {
-    const prov = { groq: 'Groq', ollama: 'Ollama', rules: 'قواعد', templates: 'قالب' }[payload.provider] || payload.provider;
+    const prov = { groq: 'Groq', gemini: 'Gemini', ollama: 'Ollama', rules: 'قواعد', templates: 'قالب' }[payload.provider] || payload.provider;
     html += `<span class="provider-tag">${prov}</span>`;
     if (payload.spoken === false && !payload.muted) html += `<span class="meta">⚠️ لم يُنطق (خدمة الصوت متوقفة) — </span>`;
     if (payload.muted) html += `<span class="meta">(مكتوم — نص فقط) — </span>`;

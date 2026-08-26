@@ -28,10 +28,15 @@ async function main() {
   // فحص أولي للمزودين
   const provider = await brain.detectProvider();
   brain.activeProvider = provider;
-  const providerNames = { groq: 'Groq (مجاني وسريع)', ollama: 'Ollama (محلي)', rules: 'قواعد عربية مدمجة' };
+  const providerNames = {
+    groq: 'Groq (مجاني وسريع ⚡)',
+    gemini: 'Gemini (مجاني)',
+    ollama: 'Ollama (محلي)',
+    rules: 'قواعد عربية مدمجة'
+  };
   logger.ok(`العقل النشط: ${providerNames[provider] || provider}`);
-  if (provider === 'rules' && !process.env.GROQ_API_KEY) {
-    logger.warn('للحصول على ردود أذكى مجاناً: أضف مفتاح GROQ_API_KEY في ملف .env (من console.groq.com/keys)');
+  if (provider === 'rules' && !process.env.GROQ_API_KEY && !process.env.GEMINI_API_KEY) {
+    logger.warn('للحصول على ردود أذكى مجاناً: أضف GROQ_API_KEY (الأسرع، من console.groq.com/keys) أو GEMINI_API_KEY (من aistudio.google.com/apikey) في ملف .env');
   }
 
   const vh = await voice.health();
