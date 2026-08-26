@@ -6,8 +6,15 @@
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 function matches(text, words) {
+  // فصل الكلمات مع تنظيف الترقيم حتى «بوت؟» تطابق «بوت»
+  const tokens = text.replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
   for (const w of words) {
-    if (text.includes(w)) return true;
+    // الكلمات القصيرة (جم، كم، كام) تطابق فقط ككلمة كاملة حتى ما تنطلي على «جملة» أو «كمّي»
+    if (w.length <= 3) {
+      if (tokens.includes(w)) return true;
+    } else if (text.includes(w)) {
+      return true;
+    }
   }
   return false;
 }

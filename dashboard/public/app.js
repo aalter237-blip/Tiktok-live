@@ -202,6 +202,207 @@ function collectConfig() {
   };
 }
 
+/* ═══════════ تسجيل عينة الصوت من داخل التطبيق ═══════════ */
+const REC_SECONDS = 18;
+let recState = 'idle'; // idle | recording | ready
+let mediaRecorder = null;
+let recChunks = [];
+let recTimer = null;
+let recStartAt = 0;
+let wavBlob = null;
+
+const recBtn = $('btn-record');
+const recTimerEl = $('rec-timer');
+const recBar = $('rec-bar');
+
+recBtn.addEventListener('click', async () => {
+  if (recState === 'recording') { stopRecording(); return; }
+  await startRecording();
+});
+
+async function startRecording() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    $('rec-status').textContent = '⚠️ متصفحك لا يدعم التسجيل — استخدم كروم، أو سجّل بأمر npm run record';
+    return;
+  }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false } });
+  } catch (err) {
+    $('rec-status').textContent = '⚠️ ما قدرت أفتح المايك: ' + (err.name === 'NotAllowedError' ? 'اسمح للمايك من إعدادات المتصفح' : err.message);
+    return;
+  }
+
+  recChunks = [];
+  wavBlob = null;
+  try { mediaRecorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '' }); }
+  catch (_) { mediaRecorder = new MediaRecorder(stream); }
+  mediaRecorder.ondataavailable = (e) => { if (e.data.size) recChunks.push(e.data); };
+  mediaRecorder.onstop = () => finishRecording(stream);
+
+  mediaRecorder.start(250);
+  recState = 'recording';
+  recStartAt = Date.now();
+  recBtn.textContent = '⏹️ أوقف التسجيل';
+  recBtn.classList.add('recording');
+  $('rec-actions').hidden = true;
+  $('rec-preview').hidden = true;
+  $('rec-status').textContent = '🔴 يسجّل الآن... اقرأ النص بصوت طبيعي';
+
+  recTimer = setInterval(() => {
+    const sec = Math.floor((Date.now() - recStartAt) / 1000);
+    recTimerEl.textContent = `00:${String(sec).padStart(2, '0')}`;
+    recBar.style.width = Math.min(100, (sec / REC_SECONDS) * 100) + '%';
+    if (sec >= REC_SECONDS) stopRecording();
+  }, 200);
+}
+
+function stopRecording() {
+  if (recState !== 'recording') return;
+  clearInterval(recTimer);
+  try { mediaRecorder.stop(); } catch (_) {}
+  recState = 'processing';
+  recBtn.textContent = '⏳ جاري المعالجة...';
+}
+
+async function finishRecording(stream) {
+  stream.getTracks().forEach((t) => t.stop());
+  try {
+    const blob = new Blob(recChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+    const buf = await blob.arrayBuffer();
+    // فك الترميز ثم إعادة ترميز WAV محلياً — كله داخل متصفحك
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const audio = await ctx.decodeAudioData(buf);
+    wavBlob = encodeWav(audio);
+    ctx.close();
+
+    const sec = audio.duration;
+    recTimerEl.textContent = `00:${String(Math.floor(sec)).padStart(2, '0')}`;
+    recState = 'ready';
+    recBtn.textContent = '🔴 أعد التسجيل';
+    recBtn.classList.remove('recording');
+    const preview = $('rec-preview');
+    preview.hidden = false;
+    preview.src = URL.createObjectURL(wavBlob);
+    $('rec-actions').hidden = false;
+    $('rec-status').textContent = sec < 10
+      ? `⚠️ التسجيل ${sec.toFixed(0)} ثانية فقط — يفضّل 15 ثانية. اسمع نفسك ثم اعتمد أو أعد`
+      : `👌 تسجيل ${sec.toFixed(0)} ثانية — اسمع نفسك ثم اعتمده للاستنساخ`;
+  } catch (err) {
+    recState = 'idle';
+    recBtn.textContent = '🔴 ابدأ التسجيل';
+    recBtn.classList.remove('recording');
+    $('rec-status').textContent = '⚠️ فشل معالجة التسجيل: ' + err.message;
+  }
+}
+
+/* ترميز WAV يدوياً (قناة واحدة) — بدون أي مكتبة خارجية */
+function encodeWav(audioBuffer) {
+  const numCh = audioBuffer.numberOfChannels;
+  const rate = audioBuffer.sampleRate;
+  const length = audioBuffer.length;
+  const mono = new Float32Array(length);
+  for (let ch = 0; ch < numCh; ch++) {
+    const data = audioBuffer.getChannelData(ch);
+    for (let i = 0; i < length; i++) mono[i] += data[i] / numCh;
+  }
+  const buffer = new ArrayBuffer(44 + length * 2);
+  const view = new DataView(buffer);
+  const ws = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); view.setUint32(4, 36 + length * 2, true);
+  ws(8, 'WAVE'); ws(12, 'fmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  ws(36, 'data'); view.setUint32(40, length * 2, true);
+  let off = 44;
+  for (let i = 0; i < length; i++, off += 2) {
+    const s = Math.max(-1, Math.min(1, mono[i]));
+    view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+  }
+  return new Blob([view], { type: 'audio/wav' });
+}
+
+$('btn-redo').addEventListener('click', () => {
+  wavBlob = null;
+  recState = 'idle';
+  $('rec-actions').hidden = true;
+  $('rec-preview').hidden = true;
+  recTimerEl.textContent = '00:00';
+  recBar.style.width = '0%';
+  $('rec-status').textContent = 'جاهز لتسجيل جديد';
+});
+
+$('btn-upload-sample').addEventListener('click', async () => {
+  if (!wavBlob) return;
+  const btn = $('btn-upload-sample');
+  btn.disabled = true;
+  btn.textContent = '⏳ جاري الرفع...';
+  try {
+    const res = await fetch('/api/voice/upload', { method: 'POST', body: wavBlob });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    $('rec-status').textContent = `✅ تم اعتماد العينة (${data.duration_sec} ثانية) — صوتك المستنسخ جاهز الآن`;
+    $('rec-actions').hidden = true;
+    refreshState();
+  } catch (err) {
+    $('rec-status').textContent = '❌ فشل الرفع: ' + err.message + ' — تأكد أن خدمة الصوت شغالة (npm run voice)';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⬆️ اعتمد العينة للاستنساخ';
+  }
+});
+
+/* ═══════════ اختبارات حقيقية: تيك توك / العقل / التسخين ═══════════ */
+$('btn-tiktok-test').addEventListener('click', async () => {
+  const user = $('tiktok-user').value.trim().replace(/^@/, '');
+  const out = $('test-results');
+  out.innerHTML = user ? '<div class="tr-line">📡 جاري اختبار الاتصال بـ @' + esc(user) + '...</div>' : '<div class="tr-line">اكتب اسم المستخدم أولاً</div>';
+  try {
+    const res = await fetch('/api/tiktok/test', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: user })
+    });
+    const data = await res.json();
+    out.innerHTML = (data.steps || []).map((s) =>
+      `<div class="tr-line ${s.ok ? 'ok' : 'bad'}">${s.ok ? '✅' : '❌'} <b>${esc(s.name)}</b>: ${esc(s.detail)}</div>`
+    ).join('');
+  } catch (err) {
+    out.innerHTML = `<div class="tr-line bad">❌ ${esc(err.message)}</div>`;
+  }
+});
+
+$('btn-brain-test').addEventListener('click', async () => {
+  const out = $('test-results');
+  out.innerHTML = '<div class="tr-line">🧠 جاري نداء العقل بمفتاحك...</div>';
+  try {
+    const res = await fetch('/api/brain/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const data = await res.json();
+    const provNames = { groq: 'Groq', gemini: 'Gemini', ollama: 'Ollama', rules: 'القواعد المحلية' };
+    out.innerHTML = `
+      <div class="tr-line ${data.real_api_call ? 'ok' : ''}">${data.real_api_call ? '✅' : 'ℹ️'} <b>العقل: ${provNames[data.provider] || data.provider}</b> — رد خلال ${data.ms}ms</div>
+      <div class="tr-line">«${esc(data.reply || data.error)}»</div>
+      <div class="tr-line dim">${esc(data.note || '')}</div>
+      ${data.keys ? `<div class="tr-line dim">مفاتيح: Groq ${data.keys.groq_ready}/${data.keys.groq_keys} جاهز · Gemini ${data.keys.gemini_ready}/${data.keys.gemini_keys} جاهز</div>` : ''}`;
+  } catch (err) {
+    out.innerHTML = `<div class="tr-line bad">❌ ${esc(err.message)}</div>`;
+  }
+});
+
+$('btn-warmup').addEventListener('click', async () => {
+  const out = $('test-results');
+  out.innerHTML = '<div class="tr-line">🔥 جاري تسخين نموذج XTTS في الخلفية (ينزل أول مرة ~1.8GB)...</div>';
+  try {
+    const res = await fetch('/api/voice/warmup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const data = await res.json();
+    out.innerHTML = res.ok
+      ? `<div class="tr-line ok">✅ ${esc(data.message || 'جاري التحميل بالخلفية')} — راقب نافذة خدمة الصوت</div>`
+      : `<div class="tr-line bad">❌ ${esc(data.error || data.detail || 'خطأ')}</div>`;
+  } catch (err) {
+    out.innerHTML = `<div class="tr-line bad">❌ ${esc(err.message)}</div>`;
+  }
+});
+
 /* ═══════════ الأزرار ═══════════ */
 $('btn-connect').addEventListener('click', async () => {
   const user = $('tiktok-user').value.trim().replace(/^@/, '');

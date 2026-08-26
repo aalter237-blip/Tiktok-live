@@ -94,9 +94,32 @@
       <label class="check-line"><input type="checkbox" id="in-blocklinks" checked> حجب الروابط</label>
     </div>
 
+    <div class="card" id="card-record">
+      <h2>🎤 سجّل عينة صوتك من هنا</h2>
+      <p class="hint">اقرأ هذا النص بصوتك الطبيعي (نبرة البث نفسها) — 15 ثانية كافية:</p>
+      <div class="read-text">«يا هلا وغلا فيكم جميعاً في البث المباشر. اليوم عندنا عرض خاص ما تفوتكم، والتوصيل متوفر لكل المدن. لا تنسون تفاعلكم يفرحنا، وأسئلتكم مرحباً فيها كل وقت. الله يعطيكم العافية على المتابعة، وبانتظاركم دايماً.»</div>
+      <div class="rec-controls">
+        <button class="btn primary" id="btn-record">🔴 ابدأ التسجيل</button>
+        <span class="rec-timer" id="rec-timer">00:00</span>
+      </div>
+      <div class="rec-progress"><div id="rec-bar"></div></div>
+      <audio id="rec-preview" controls hidden></audio>
+      <div class="row btnrow" id="rec-actions" hidden>
+        <button class="btn primary" id="btn-upload-sample">⬆️ اعتمد العينة للاستنساخ</button>
+        <button class="btn" id="btn-redo">↺ أعد التسجيل</button>
+      </div>
+      <p class="hint" id="rec-status">التسجيل يتم محلياً على جهازك ويرفع لخدمة الصوت — لا يغادر بيتك.</p>
+    </div>
+
     <div class="card">
-      <h2>🧪 اختبار حقيقي</h2>
-      <div class="row">
+      <h2>🧪 اختبارات حقيقية</h2>
+      <div class="row btnrow">
+        <button class="btn" id="btn-tiktok-test">📡 اختبار الاتصال بتيك توك</button>
+        <button class="btn" id="btn-brain-test">🧠 اختبار العقل والمفتاح</button>
+        <button class="btn" id="btn-warmup">🔥 تسخين نموذج الصوت</button>
+      </div>
+      <div id="test-results" class="test-results"></div>
+      <div class="row btnrow" style="margin-top:10px">
         <input id="test-user" placeholder="اسم (مثال: أحمد)" value="أحمد">
         <input id="test-text" placeholder="التعليق (مثال: كم السعر؟)" value="كم السعر؟">
       </div>

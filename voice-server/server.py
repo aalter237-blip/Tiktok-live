@@ -22,7 +22,7 @@ import wave
 from pathlib import Path
 
 import numpy as np
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, UploadFile, File, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 
@@ -314,12 +314,56 @@ async def upload_sample(file: UploadFile = File(...)):
     """رفع عينة الصوت (10-20 ثانية من صوتك) للاستنساخ."""
     SAMPLE_PATH.parent.mkdir(exist_ok=True)
     data = await file.read()
-    if len(data) < 10000:
-        raise HTTPException(400, "الملف صغير جداً — المطلوب 10 ثوانٍ على الأقل")
+    info = _validate_sample(data)
     SAMPLE_PATH.write_bytes(data)
     # مسح النموذج المحمّل حتى يعيد الاستنساخ بالعينة الجديدة
     _state["xtts"] = None
-    return {"ok": True, "path": str(SAMPLE_PATH), "size": len(data)}
+    return {"ok": True, "path": str(SAMPLE_PATH), "size": len(data), **info}
+
+
+@app.post("/upload-sample-raw")
+async def upload_sample_raw(request: Request):
+    """رفع عينة صوت من المتصفح مباشرة (bytes بصيغة WAV من لوحة التحكم)."""
+    data = await request.body()
+    if len(data) < 10000:
+        raise HTTPException(400, "التسجيل قصير جداً — المطلوب 10 ثوانٍ على الأقل")
+    info = _validate_sample(data)
+    SAMPLE_PATH.parent.mkdir(exist_ok=True)
+    SAMPLE_PATH.write_bytes(data)
+    _state["xtts"] = None
+    return {"ok": True, "size": len(data), **info}
+
+
+def _validate_sample(data: bytes) -> dict:
+    """فحص أن الملف WAV سليم ومدته كافية — يرجع معلومات الملف."""
+    if not data.startswith(b"RIFF") or data[8:12] != b"WAVE":
+        raise HTTPException(400, "الملف ليس بصيغة WAV الصحيحة")
+    try:
+        import struct
+        # بحث عن chunk الـ fmt و data
+        pos = 12
+        fmt = None
+        data_size = None
+        while pos + 8 <= len(data):
+            cid = data[pos:pos + 4]
+            size = struct.unpack("<I", data[pos + 4:pos + 8])[0]
+            if cid == b"fmt ":
+                fmt = struct.unpack("<HHIIHH", data[pos + 8:pos + 24])
+            elif cid == b"data":
+                data_size = size
+                break
+            pos += 8 + size + (size % 2)
+        if not fmt or not data_size:
+            raise HTTPException(400, "بنية WAV غير سليمة")
+        channels, rate, bits = fmt[1], fmt[2], fmt[5]
+        duration = data_size / (rate * channels * (bits // 8))
+        if duration < 5:
+            raise HTTPException(400, f"مدة التسجيل {duration:.1f} ثانية — المطلوب 10 ثوانٍ على الأقل من كلامك")
+        return {"duration_sec": round(duration, 1), "sample_rate": rate, "channels": channels}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(400, f"تعذر تحليل ملف الصوت: {e}")
 
 
 @app.post("/warmup")
