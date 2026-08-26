@@ -4,7 +4,11 @@
     "auto_connect_on_start": false
   },
   "dashboard": {
-    "port": 8080
+    "port": 8080,
+    "pin": "",
+    "feed_buffer": 200,
+    "discovery": true,
+    "discovery_port": 8790
   },
   "voice": {
     "server_url": "http://127.0.0.1:8001",
