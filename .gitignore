@@ -5,6 +5,7 @@ voice-server/output/
 voice-server/samples/*.wav
 voice-server/samples/*.mp3
 voice-server/samples/*.ogg
+voice-server/.installed
 *.log
 __pycache__/
 .venv/

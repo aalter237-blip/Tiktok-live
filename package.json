@@ -5,6 +5,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
+    "verify": "node scripts/verify.js",
     "voice": "python3 voice-server/server.py",
     "voice:win": "python voice-server/server.py",
     "record": "python3 voice-server/record_sample.py",
