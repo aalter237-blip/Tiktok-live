@@ -1,7 +1,7 @@
 /**
  * عقل Gemini — مجاني عبر Google AI Studio
  * مفتاح مجاني من: https://aistudio.google.com/apikey
- * يدعم نفس واجهة OpenAI — نفس بنية Groq تقريباً
+ * يدعم عدة مفاتيح (حصة كل مشروع على حدة) بتوزيع تلقائي وتبريد عند الوصول للحد
  */
 
 function buildSystemPrompt(cfg) {
@@ -27,17 +27,14 @@ function buildSystemPrompt(cfg) {
 7. لا تذكر أبداً أنك نسخت صوت أحد أو تقلد شخصاً.`;
 }
 
-async function generate({ item, history, cfg, apiKey, log }) {
+/** استدعاء واحد لـ Gemini بمفتاح محدد */
+async function callGemini({ item, history, cfg, apiKey }) {
   const model = cfg.brain?.gemini?.model || 'gemini-2.5-flash';
   const temperature = cfg.brain?.gemini?.temperature ?? 0.7;
 
   const userContent = item.type === 'chat'
     ? `[${item.user}] كتب في الشات: ${item.text}`
-    : item.type === 'gift'
-      ? `حدث: [${item.user}] أرسل هدية ${item.giftName}${item.repeat > 1 ? ' × ' + item.repeat : ''} — اشكره بكلمة أو جملتين`
-      : item.type === 'follow'
-        ? `حدث: [${item.user}] صار متابع جديد — رحب فيه بكلمة قصيرة`
-        : `حدث عام من [${item.user}]`;
+    : `حدث من [${item.user}]`;
 
   const messages = [
     { role: 'system', content: buildSystemPrompt(cfg) },
@@ -52,34 +49,61 @@ async function generate({ item, history, cfg, apiKey, log }) {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`
     },
-    body: JSON.stringify({
-      model,
-      messages,
-      temperature,
-      max_tokens: 120
-    }),
+    body: JSON.stringify({ model, messages, temperature, max_tokens: 120 }),
     signal: AbortSignal.timeout(15000)
   });
 
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    throw new Error(`Gemini ${res.status}: ${body.slice(0, 200)}`);
+    const err = new Error(`Gemini ${res.status}`);
+    err.status = res.status;
+    err.body = body;
+    throw err;
   }
 
   const data = await res.json();
   let reply = (data.choices?.[0]?.message?.content || '').trim();
-  reply = reply
-    .replace(/[*_#`~]/g, '')
-    .replace(/^["「」«»]|["「」«»]$/g, '')
-    .trim();
-
-  if (!reply) throw new Error('Gemini رجع رد فارغ');
+  reply = reply.replace(/[*_#`~]/g, '').replace(/^["「」«»]|["「」«»]$/g, '').trim();
+  if (!reply) {
+    const err = new Error('Gemini رجع رد فارغ');
+    err.status = 0;
+    throw err;
+  }
   return reply;
 }
 
-/** فحص توفر المفتاح */
-function available(apiKey) {
-  return Boolean(apiKey && apiKey.length > 10);
+/**
+ * توليد رد مع مجمّع المفاتيح: يجرب حتى 4 مفاتيح وينتقل للتالي فور وصول أحدها حده
+ * @param {{item: object, history: array, cfg: object, pool: object, log?: object}} args
+ */
+async function generate({ item, history, cfg, pool, log }) {
+  const maxTries = Math.min(pool.size, 4);
+  let lastErr = null;
+
+  for (let i = 0; i < maxTries; i++) {
+    const entry = pool.pick();
+    if (!entry) break;
+    try {
+      const reply = await callGemini({ item, history, cfg, apiKey: entry.key });
+      pool.reportSuccess(entry);
+      return reply;
+    } catch (err) {
+      lastErr = err;
+      const r = pool.reportFailure(entry, err.status, err.body);
+      if (r.cooldownMs > 0 && log) {
+        const mins = Math.round(r.cooldownMs / 60000);
+        log.warn(`[Gemini] المفتاح ${entry.masked} برد ${mins >= 60 ? (mins / 60) + ' ساعة' : mins + ' دقيقة'} (${err.status}${/day|daily|perday/i.test(String(err.body)) ? ' — حد يومي' : ''}) — ${pool.availableCount} مفتاح جاهز`);
+      }
+      if (!r.retryable) break;
+    }
+  }
+
+  const err = new Error(
+    lastErr
+      ? `Gemini فشل: ${lastErr.message}`
+      : 'كل مفاتيح Gemini تبرد الآن (وصلت حدودها)'
+  );
+  throw err;
 }
 
-module.exports = { generate, available, buildSystemPrompt };
+module.exports = { generate, buildSystemPrompt };

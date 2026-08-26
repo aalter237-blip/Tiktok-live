@@ -42,7 +42,12 @@ function startDashboard({ cfg, agent, brain, voice, logger }) {
         username: cfg.tiktok?.username || '',
         connected: tiktok.isConnected
       },
-      brain: { provider: brain.activeProvider || 'unknown', groq_key: Boolean(process.env.GROQ_API_KEY), gemini_key: Boolean(process.env.GEMINI_API_KEY) },
+      brain: {
+        provider: brain.activeProvider || 'unknown',
+        groq_keys: brain.groqPool.size,
+        gemini_keys: brain.geminiPool.size,
+        keys: brain.keyStatus()
+      },
       voice: { online: voice.online, error: voice.lastError, engine: cfg.voice?.engine },
       stats: agent.stats,
       likes: agent.likesTotal

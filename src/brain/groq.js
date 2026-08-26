@@ -26,18 +26,13 @@ function buildSystemPrompt(cfg) {
 7. لا تذكر أبداً أنك نسخت صوت أحد أو تقلد شخصاً.`;
 }
 
-async function generate({ item, history, cfg, apiKey, log }) {
+async function generate({ item, history, cfg, pool, log }) {
   const model = cfg.brain?.groq?.model || 'llama-3.3-70b-versatile';
   const temperature = cfg.brain?.groq?.temperature ?? 0.7;
-  const seller = cfg.agent?.seller_name || 'صاحب البث';
 
   const userContent = item.type === 'chat'
     ? `[${item.user}] كتب في الشات: ${item.text}`
-    : item.type === 'gift'
-      ? `حدث: [${item.user}] أرسل هدية ${item.giftName}${item.repeat > 1 ? ' × ' + item.repeat : ''} — اشكره بكلمة أو جملتين`
-      : item.type === 'follow'
-        ? `حدث: [${item.user}] صار متابع جديد — رحب فيه بكلمة قصيرة`
-        : `حدث عام من [${item.user}]`;
+    : `حدث من [${item.user}]`;
 
   const messages = [
     { role: 'system', content: buildSystemPrompt(cfg) },
@@ -45,40 +40,63 @@ async function generate({ item, history, cfg, apiKey, log }) {
     { role: 'user', content: userContent }
   ];
 
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      temperature,
-      max_tokens: 120
-    }),
-    signal: AbortSignal.timeout(12000)
-  });
+  const maxTries = Math.min(pool.size, 4);
+  let lastErr = null;
 
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`Groq ${res.status}: ${body.slice(0, 200)}`);
+  for (let i = 0; i < maxTries; i++) {
+    const entry = pool.pick();
+    if (!entry) break;
+    try {
+      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${entry.key}`
+        },
+        body: JSON.stringify({ model, messages, temperature, max_tokens: 120 }),
+        signal: AbortSignal.timeout(12000)
+      });
+
+      if (!res.ok) {
+        const body = await res.text().catch(() => '');
+        const err = new Error(`Groq ${res.status}`);
+        err.status = res.status;
+        err.body = body;
+        throw err;
+      }
+
+      const data = await res.json();
+      let reply = (data.choices?.[0]?.message?.content || '').trim();
+      reply = reply
+        .replace(/[*_#`~]/g, '')
+        .replace(/^["「」«»]|["「」«»]$/g, '')
+        .trim();
+
+      if (!reply) {
+        const err = new Error('Groq رجع رد فارغ');
+        err.status = 0;
+        throw err;
+      }
+
+      pool.reportSuccess(entry);
+      return reply;
+    } catch (err) {
+      lastErr = err;
+      const r = pool.reportFailure(entry, err.status, err.body);
+      if (r.cooldownMs > 0 && log) {
+        const mins = Math.round(r.cooldownMs / 60000);
+        log.warn(`[Groq] المفتاح ${entry.masked} برد ${mins >= 60 ? (mins / 60) + ' ساعة' : mins + ' دقيقة'} (${err.status}${/day|daily|tpd/i.test(String(err.body)) ? ' — حد يومي' : ''}) — ${pool.availableCount} مفتاح جاهز`);
+      }
+      if (!r.retryable) break;
+    }
   }
 
-  const data = await res.json();
-  let reply = (data.choices?.[0]?.message?.content || '').trim();
-  reply = reply
-    .replace(/[*_#`~]/g, '')
-    .replace(/^["「」«»]|["「」«»]$/g, '')
-    .trim();
-
-  if (!reply) throw new Error('Groq رجع رد فارغ');
-  return reply;
+  throw new Error(lastErr ? `Groq فشل: ${lastErr.message}` : 'كل مفاتيح Groq تبرد الآن (وصلت حدودها)');
 }
 
-/** فحص توفر المفتاح */
-function available(apiKey) {
-  return Boolean(apiKey && apiKey.length > 10);
+/** فحص توفر المفاتيح */
+function available(pool) {
+  return pool && pool.size > 0;
 }
 
 module.exports = { generate, available };

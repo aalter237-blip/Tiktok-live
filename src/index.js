@@ -35,8 +35,16 @@ async function main() {
     rules: 'قواعد عربية مدمجة'
   };
   logger.ok(`العقل النشط: ${providerNames[provider] || provider}`);
-  if (provider === 'rules' && !process.env.GROQ_API_KEY && !process.env.GEMINI_API_KEY) {
+
+  // عرض مجمّعات المفاتيح
+  const ks = brain.keyStatus();
+  if (ks.groq.count > 0) logger.ok(`مفاتيح Groq: ${ks.groq.count} (${ks.groq.count > 1 ? 'حصص متراكمة' : 'مفتاح واحد'})`);
+  if (ks.gemini.count > 0) {
+    logger.ok(`مفاتيح Gemini: ${ks.gemini.count} — الحصة اليومية التقديرية ~${ks.gemini.count * 250} طلب`);
+  }
+  if (provider === 'rules' && !ks.groq.count && !ks.gemini.count) {
     logger.warn('للحصول على ردود أذكى مجاناً: أضف GROQ_API_KEY (الأسرع، من console.groq.com/keys) أو GEMINI_API_KEY (من aistudio.google.com/apikey) في ملف .env');
+    logger.warn('💡 نصيحة: عدة مفاتيح Gemini (مشاريع مختلفة) = حصص متراكمة: GEMINI_API_KEYS=مفتاح1,مفتاح2,مفتاح3');
   }
 
   const vh = await voice.health();

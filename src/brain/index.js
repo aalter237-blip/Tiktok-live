@@ -1,11 +1,13 @@
 /**
  * موجّه العقل — يختار أفضل مزوّد متاح:
- * Groq (مجاني وسريع) → Gemini (مجاني) → Ollama (محلي) → قواعد عربية (بدون أي شيء)
+ * Groq (مجاني وسريع، عدة مفاتيح) → Gemini (مجاني، عدة مفاتيح) → Ollama (محلي) → قواعد عربية
+ * كل مزوّد يوزع طلباته على كل مفاتيحه المتاحة ويبرد المفتاح الذي يوصل حده تلقائياً.
  */
 const groq = require('./groq');
 const gemini = require('./gemini');
 const ollama = require('./ollama');
 const rules = require('./rules');
+const { KeyPool, keysFromEnv } = require('./keypool');
 
 class Brain {
   constructor(cfg, logger) {
@@ -13,41 +15,36 @@ class Brain {
     this.log = logger;
     this.activeProvider = null;
     this._ollamaCache = { ok: false, at: 0 };
+
+    // مجمّعات المفاتيح: كل مفتاح = مشروع/حساب بحصته المستقلة
+    this.groqPool = new KeyPool(keysFromEnv('GROQ'), 'Groq');
+    this.geminiPool = new KeyPool(keysFromEnv('GEMINI'), 'Gemini');
   }
 
   async detectProvider() {
     const pref = this.cfg.brain?.provider || 'auto';
-    const groqKey = process.env.GROQ_API_KEY || '';
-    const geminiKey = process.env.GEMINI_API_KEY || '';
 
     if (pref === 'rules') return 'rules';
     if (pref === 'groq') {
-      if (!groq.available(groqKey)) {
-        this.log.warn('اخترت Groq لكن مفتاح GROQ_API_KEY غير موجود في ملف .env');
+      if (!this.groqPool.size) {
+        this.log.warn('اخترت Groq لكن ما في مفاتيح GROQ_API_KEY(S) في ملف .env');
         return 'rules';
       }
       return 'groq';
     }
     if (pref === 'gemini') {
-      if (!gemini.available(geminiKey)) {
-        this.log.warn('اخترت Gemini لكن مفتاح GEMINI_API_KEY غير موجود في ملف .env');
+      if (!this.geminiPool.size) {
+        this.log.warn('اخترت Gemini لكن ما في مفاتيح GEMINI_API_KEY(S) في ملف .env');
         return 'rules';
       }
       return 'gemini';
     }
     if (pref === 'ollama') return 'ollama';
 
-    // auto: سرعة Groq أولاً ثم حصة Gemini ثم Ollama ثم القواعد
-    if (groq.available(groqKey)) return 'groq';
-    if (gemini.available(geminiKey)) return 'gemini';
-
-    const now = Date.now();
-    if (now - this._ollamaCache.at > 60000) {
-      this._ollamaCache.ok = await ollama.available(this.cfg.brain?.ollama?.url || 'http://127.0.0.1:11434');
-      this._ollamaCache.at = now;
-    }
-    if (this._ollamaCache.ok) return 'ollama';
-
+    // auto: سرعة Groq أولاً ثم حصص Gemini ثم Ollama ثم القواعد
+    if (this.groqPool.size) return 'groq';
+    if (this.geminiPool.size) return 'gemini';
+    if (await this._ollamaUp()) return 'ollama';
     return 'rules';
   }
 
@@ -63,30 +60,25 @@ class Brain {
 
     if (provider === 'groq') {
       try {
-        const reply = await groq.generate({
-          item, history, cfg: this.cfg, apiKey: process.env.GROQ_API_KEY
-        });
+        const reply = await groq.generate({ item, history, cfg: this.cfg, pool: this.groqPool, log: this.log });
         return { reply: this._clamp(reply), provider: 'groq' };
       } catch (err) {
-        this.log.error(`Groq فشل (${err.message}) — جاري التحويل للمزوّد التالي`);
+        this.log.error(`${err.message} — جاري التحويل للمزوّد التالي`);
       }
     }
 
-    if ((provider === 'gemini' || (provider === 'groq' && gemini.available(process.env.GEMINI_API_KEY))) && provider !== 'ollama') {
-      // Gemini: اختيار مباشر أو احتياط بعد فشل Groq
-      if (gemini.available(process.env.GEMINI_API_KEY || '')) {
-        try {
-          const reply = await gemini.generate({
-            item, history, cfg: this.cfg, apiKey: process.env.GEMINI_API_KEY
-          });
-          return { reply: this._clamp(reply), provider: 'gemini' };
-        } catch (err) {
-          this.log.error(`Gemini فشل (${err.message}) — جاري التحويل للمزوّد التالي`);
-        }
+    // Gemini: اختيار مباشر أو احتياط بعد فشل Groq
+    if (provider !== 'ollama' && this.geminiPool.size) {
+      try {
+        const reply = await gemini.generate({ item, history, cfg: this.cfg, pool: this.geminiPool, log: this.log });
+        return { reply: this._clamp(reply), provider: 'gemini' };
+      } catch (err) {
+        this.log.error(`${err.message} — جاري التحويل للمزوّد التالي`);
       }
     }
 
-    if ((provider === 'ollama') || (provider !== 'ollama' && await this._ollamaUp())) {
+    // Ollama: اختيار مباشر أو احتياط
+    if (provider === 'ollama' || (provider !== 'ollama' && await this._ollamaUp())) {
       try {
         const reply = await ollama.generate({ item, history, cfg: this.cfg });
         return { reply: this._clamp(reply), provider: 'ollama' };
@@ -107,6 +99,14 @@ class Brain {
       this._ollamaCache.at = now;
     }
     return this._ollamaCache.ok;
+  }
+
+  /** حالة المفاتيح للوحة */
+  keyStatus() {
+    return {
+      groq: { count: this.groqPool.size, available: this.groqPool.availableCount, keys: this.groqPool.status() },
+      gemini: { count: this.geminiPool.size, available: this.geminiPool.availableCount, keys: this.geminiPool.status() }
+    };
   }
 
   _clamp(reply) {

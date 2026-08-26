@@ -53,7 +53,8 @@ function onState(s) {
 
   const providers = { groq: 'Groq', gemini: 'Gemini', ollama: 'Ollama', rules: 'قواعد', templates: 'قوالب' };
   const br = $('pill-brain');
-  br.textContent = `العقل: ${providers[s.brain.provider] || s.brain.provider}`;
+  const keyCount = (s.brain.provider === 'groq' ? s.brain.groq_keys : s.brain.gemini_keys) || 0;
+  br.textContent = `العقل: ${providers[s.brain.provider] || s.brain.provider}${keyCount > 1 ? ` (${keyCount} مفاتيح)` : ''}`;
   br.className = 'pill ' + (s.brain.provider && s.brain.provider !== 'unknown' ? 'on' : '');
 
   const vc = $('pill-voice');
