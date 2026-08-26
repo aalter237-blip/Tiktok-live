@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">وكيل اللايف</string>
+
+    <!-- الشاشة الرئيسية -->
+    <string name="hint_username">اسم مستخدم تيك توك (بدون @)</string>
+    <string name="btn_connect">اتصال بالبث</string>
+    <string name="btn_disconnect">قطع الاتصال</string>
+    <string name="state_idle">غير متصل — أدخل اسم الحساب وابدأ</string>
+    <string name="state_connecting">جاري الاتصال ببث @%1$s…</string>
+    <string name="state_connected">متصل ببث @%1$s — القراءة والعرض والنطق تعمل</string>
+    <string name="state_error">خطأ: %1$s</string>
+    <string name="btn_settings">الإعدادات</string>
+
+    <string name="stat_viewers">المشاهدون</string>
+    <string name="stat_likes">اللايكات</string>
+    <string name="stat_replies">الردود</string>
+    <string name="stat_queue">الطابور</string>
+
+    <string name="toggle_pause">إيقاف مؤقت</string>
+    <string name="toggle_mute">كتم النطق</string>
+    <string name="btn_test_voice">تجربة الصوت</string>
+    <string name="feed_empty">التدفق الحي يظهر هنا: تعليقات، هدايا، ردود الوكيل…</string>
+
+    <string name="tts_test_text">مرحباً يا جماعة، أنا وكيل اللايف جاهز وأرد على أسئلتكم مباشرة</string>
+    <string name="tts_not_ready">محرك النطق غير جاهز بعد — انتظر لحظة</string>
+    <string name="tts_no_arabic">تنبيه: محرك نطق النظام عندك لا يدعم العربية — الكلام سيطلع غير مفهوم. ثبّت بيانات صوت عربي من إعدادات النظام</string>
+
+    <!-- الإعدادات -->
+    <string name="settings_title">إعدادات الوكيل</string>
+    <string name="section_keys">مفاتيح الذكاء (اختيارية — بدونها تعمل القواعد العربية)</string>
+    <string name="lbl_groq">مفتاح Groq (أو عدة مفاتيح مفصولة بفاصلة)</string>
+    <string name="lbl_gemini">مفتاح Gemini (أو عدة مفاتيح مفصولة بفاصلة)</string>
+    <string name="section_persona">شخصية الوكيل</string>
+    <string name="lbl_agent_name">اسم الوكيل</string>
+    <string name="lbl_dialect">اللهجة</string>
+    <string name="lbl_seller">اسم صاحب البث</string>
+    <string name="lbl_product">اسم المنتج</string>
+    <string name="lbl_price">السعر</string>
+    <string name="lbl_link">الرابط / مكان الطلب</string>
+    <string name="lbl_notes">ملاحظات (توصيل، دفع…)</string>
+    <string name="section_limits">حدود الإزعاج</string>
+    <string name="lbl_cooldown">ثواني التبريد بين الردود</string>
+    <string name="lbl_max_rpm">الحد الأقصى ردود في الدقيقة</string>
+    <string name="lbl_reply_chars">أقصى طول للرد (حرف)</string>
+    <string name="section_filters">الفلاتر</string>
+    <string name="lbl_banned">كلمات ممنوعة (كلمة في كل سطر)</string>
+    <string name="chk_block_links">حظر الروابط</string>
+    <string name="chk_ignore_emoji">تجاهل تعليقات الإيموجي فقط</string>
+    <string name="section_events">أحداث اللايف</string>
+    <string name="chk_welcome_joins">ترحيب بالدخول</string>
+    <string name="chk_thank_follows">شكر الفولو</string>
+    <string name="chk_thank_gifts">شكر الهدايا</string>
+    <string name="chk_thank_likes">شكر اللايكات (عند كل مرحلة)</string>
+    <string name="section_voice">النطق من سماعة الهاتف</string>
+    <string name="chk_read_name">قراءة اسم المعلّق قبل تعليقه</string>
+    <string name="chk_read_comment">قراءة نص التعليق قبل الرد</string>
+    <string name="chk_announce">إفصاح «مساعد ذكي» عند البدء</string>
+    <string name="btn_save">حفظ الإعدادات</string>
+    <string name="settings_saved">تم حفظ الإعدادات ✅</string>
+
+    <!-- شارات التدفق -->
+    <string name="badge_chat">تعليق</string>
+    <string name="badge_reply">رد الوكيل</string>
+    <string name="badge_gift">هدية</string>
+    <string name="badge_follow">فولو</string>
+    <string name="badge_share">مشاركة</string>
+    <string name="badge_join">دخول</string>
+    <string name="badge_like">لايك</string>
+    <string name="badge_blocked">محجوب</string>
+    <string name="badge_skipped">تخطي</string>
+    <string name="badge_system">نظام</string>
+    <string name="badge_error">خطأ</string>
+</resources>

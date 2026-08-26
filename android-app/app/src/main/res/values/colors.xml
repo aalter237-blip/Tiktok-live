@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_main">#0F0F14</color>
+    <color name="bg_card">#1B1B23</color>
+    <color name="bg_input">#23232E</color>
+    <color name="accent_pink">#FE2C55</color>
+    <color name="accent_cyan">#25F4EE</color>
+    <color name="text_primary">#F5F5F7</color>
+    <color name="text_secondary">#A8A8B3</color>
+    <color name="ok_green">#3DDC84</color>
+    <color name="warn_orange">#FFB020</color>
+
+    <color name="badge_chat">#3A6EA5</color>
+    <color name="badge_reply">#FE2C55</color>
+    <color name="badge_gift">#FFB020</color>
+    <color name="badge_follow">#C77DFF</color>
+    <color name="badge_share">#48BFE3</color>
+    <color name="badge_join">#7B8794</color>
+    <color name="badge_like">#FF6B8A</color>
+    <color name="badge_blocked">#8B0000</color>
+    <color name="badge_skipped">#5C636E</color>
+    <color name="badge_system">#25F4EE</color>
+    <color name="badge_error">#FF4444</color>
+</resources>
